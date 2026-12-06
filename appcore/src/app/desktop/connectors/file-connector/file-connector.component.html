@@ -13,7 +13,7 @@
       <button [disabled]="appService.isSyncing"
               (click)="sync(true)" *ngIf="syncDateTime && fileConnectorInfo.sourceDirectory" color="primary"
               mat-stroked-button
-              matTooltip="Activity files added or modified after date '{{syncDateTime | date:'medium'}}' will be synced">
+              matTooltip="All activity files will be checked; existing activities will be skipped.">
         <mat-icon fontSet="material-icons-outlined">sync</mat-icon>
         Sync new activities
       </button>

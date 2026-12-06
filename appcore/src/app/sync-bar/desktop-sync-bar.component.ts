@@ -10,6 +10,7 @@ import { SyncEventType } from "@elevate/shared/sync/events/sync-event-type";
 import { ActivitySyncEvent } from "@elevate/shared/sync/events/activity-sync.event";
 import { SyncException } from "@elevate/shared/exceptions/sync.exception";
 import { ErrorSyncEvent } from "@elevate/shared/sync/events/error-sync.event";
+import { ConnectorType } from "@elevate/shared/sync/connectors/connector-type.enum";
 
 class CurrentActivitySynced {
   public date: string;
@@ -77,6 +78,7 @@ export class DesktopSyncBarComponent extends SyncBarComponent implements OnInit 
   public syncStatusText: string;
   public currentActivitySynced: CurrentActivitySynced;
   public activityCounter: number;
+  public newActivityCounter: number;
   public eventErrors: ErrorSyncEvent[];
   public stopInProgress: boolean;
 
@@ -173,6 +175,9 @@ export class DesktopSyncBarComponent extends SyncBarComponent implements OnInit 
   private onActivitySyncEvent(syncEvent: SyncEvent): void {
     this.activityCounter++;
     const activitySyncEvent = syncEvent as ActivitySyncEvent;
+    if (activitySyncEvent.isNew) {
+      this.newActivityCounter++;
+    }
     this.currentActivitySynced = {
       date: moment(activitySyncEvent.activity.startTime).format("ll"),
       name: activitySyncEvent.activity.name,
@@ -194,7 +199,12 @@ export class DesktopSyncBarComponent extends SyncBarComponent implements OnInit 
   }
 
   private onCompleteSyncEvent(syncEvent: SyncEvent): void {
-    this.syncStatusText = 'Sync completed on connector "' + syncEvent.fromConnectorType.toLowerCase() + '"';
+    this.syncStatusText =
+      syncEvent.fromConnectorType === ConnectorType.FILE &&
+      this.newActivityCounter === 0 &&
+      this.eventErrors.length === 0
+        ? "No new activities found in local files"
+        : 'Sync completed on connector "' + syncEvent.fromConnectorType.toLowerCase() + '"';
     this.onSyncEnded();
   }
 
@@ -221,5 +231,6 @@ export class DesktopSyncBarComponent extends SyncBarComponent implements OnInit 
 
   private resetCounter(): void {
     this.activityCounter = 0;
+    this.newActivityCounter = 0;
   }
 }

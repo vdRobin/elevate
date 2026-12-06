@@ -1,5 +1,6 @@
 import { FileConnector } from "./file.connector";
 import fs from "fs";
+import os from "os";
 import path from "path";
 import _ from "lodash";
 import xmldom from "@xmldom/xmldom";
@@ -437,6 +438,23 @@ describe("FileConnector", () => {
       expect(getLastAccessDateSpy).toHaveBeenCalledTimes(3);
       done();
     });
+
+    it("should recognize uppercase activity file extensions", () => {
+      const directory = fs.mkdtempSync(path.join(os.tmpdir(), "elevate-file-connector-"));
+      const uppercaseFitPath = path.join(directory, "activity.FIT");
+
+      try {
+        fs.writeFileSync(uppercaseFitPath, "");
+
+        const activityFiles = fileConnector.scanForActivities(directory);
+
+        expect(activityFiles.length).toEqual(1);
+        expect(activityFiles[0].type).toEqual(ActivityFileType.FIT);
+        expect(activityFiles[0].location.path).toEqual(uppercaseFitPath);
+      } finally {
+        fs.rmSync(directory, { recursive: true, force: true });
+      }
+    });
   });
 
   describe("Root sync", () => {
@@ -774,7 +792,7 @@ describe("FileConnector", () => {
       );
     });
 
-    it("should sync recent activities of an input folder already synced (no recent activities => syncDateTime = Date)", done => {
+    it("should scan all local activities on fast sync regardless of file timestamps", done => {
       // Given
       const syncDate = new Date("2019-01-01T12:00:00.000Z");
       const syncEvents$ = new Subject<SyncEvent>();
@@ -820,15 +838,15 @@ describe("FileConnector", () => {
       promise.then(
         () => {
           expect(scanInflateActivitiesFromArchivesSpy).not.toBeCalled();
-          expect(scanForActivitiesSpy).toHaveBeenCalledWith(activitiesLocalPath02, syncDate, scanSubDirectories);
-          expect(importFromGPXSpy).toHaveBeenCalledTimes(2);
-          expect(importFromTCXSpy).toHaveBeenCalledTimes(1);
-          expect(importFromFITSpy).toHaveBeenCalledTimes(1);
+          expect(scanForActivitiesSpy).toHaveBeenCalledWith(activitiesLocalPath02, null, scanSubDirectories);
+          expect(importFromGPXSpy).toHaveBeenCalledTimes(6);
+          expect(importFromTCXSpy).toHaveBeenCalledTimes(6);
+          expect(importFromFITSpy).toHaveBeenCalledTimes(3);
 
-          expect(findActivityModelsSpy).toHaveBeenCalledTimes(4);
-          expect(createBareActivitySpy).toHaveBeenCalledTimes(4);
-          expect(mapActivityStreamsSpy).toHaveBeenCalledTimes(4);
-          expect(syncEventNextSpy).toHaveBeenCalledTimes(5);
+          expect(findActivityModelsSpy).toHaveBeenCalledTimes(15);
+          expect(createBareActivitySpy).toHaveBeenCalledTimes(15);
+          expect(mapActivityStreamsSpy).toHaveBeenCalledTimes(15);
+          expect(syncEventNextSpy).toHaveBeenCalledTimes(16);
 
           const activitySyncEvent: ActivitySyncEvent = syncEventNextSpy.calls.argsFor(2)[0]; // => fixtures/activities-02/rides/garmin_export/20190815_ride_3953195468.tcx
           expect(activitySyncEvent).not.toBeNull();
