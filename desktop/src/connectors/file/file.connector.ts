@@ -331,9 +331,10 @@ export class FileConnector extends BaseConnector {
     return prepareScanDirectory
       .then(() => {
         syncEvents$.next(new GenericSyncEvent(ConnectorType.FILE, "Scanning for activities..."));
+        // Local files can retain old timestamps when copied from a device; deduplication handles previously imported activities.
         const activityFiles: ActivityFile[] = this.scanForActivities(
           this.fileConnectorConfig.info.sourceDirectory,
-          afterDate,
+          null,
           this.fileConnectorConfig.info.scanSubDirectories
         );
         return Promise.resolve(activityFiles);
@@ -1032,7 +1033,7 @@ export class FileConnector extends BaseConnector {
       }
 
       if (!isDirectory) {
-        const fileExtension = path.extname(file).slice(1) as ActivityFileType;
+        const fileExtension = path.extname(file).slice(1).toLowerCase() as ActivityFileType;
         if (
           fileExtension === ActivityFileType.GPX ||
           fileExtension === ActivityFileType.TCX ||

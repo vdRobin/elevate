@@ -45,9 +45,10 @@ The fork inherits endpoints and identifiers that belong to the original author. 
 
 | ID | Status | Location | Problem | Fix sketch |
 |----|--------|----------|---------|-----------|
-| G1 | open | `desktop/src/connectors/file/file.connector.ts:1035` | Extension check is case-sensitive: `path.extname(file).slice(1)` is compared with `"fit"`, `"gpx"`, `"tcx"`. Garmin devices write `GARMIN/Activity/*.FIT`, so a folder copied from a watch imports nothing. The parser (`sports-lib.processor.ts`) already lowercases through the `extension()` helper. | Lowercase before comparing: `path.extname(file).slice(1).toLowerCase() as ActivityFileType`. Add a fixture with an uppercase `.FIT` name. |
+| G1 | fixed 2026-12-06 | `desktop/src/connectors/file/file.connector.ts` | Extension check was case-sensitive, so Garmin files ending in uppercase `.FIT` were skipped. | Lowercase the extension before comparing. Regression spec covers uppercase `.FIT`. |
 | G2 | open | `desktop/src/connectors/file/un-archiver.ts:13` | Same case-sensitivity for archives: `.ZIP` exports are skipped. | Lowercase in `isArchiveFile`. |
 | G3 | open | `desktop/src/connectors/file/file.connector.ts:1061` `inflateActivitiesFromArchive` | After extracting, only activity files are moved out; nested archives inside are deleted with the extract folder. A Garmin Connect "Export your data" ZIP stores FIT files in nested ZIPs, so nothing is imported, and with `deleteArchivesAfterExtract` (default `true`) the user's original export is deleted. Archives are also only processed on full sync, not fast sync. | Before scanning `extractDir`, call `scanInflateActivitiesFromArchives(extractDir, true, undefined, true)` so nested archives are inflated in place (with a depth limit). Do not delete the source archive when zero activity files came out of it. Add a fixture: zip containing a zip containing a `.FIT`. |
+| G4 | fixed 2026-12-06 | `desktop/src/connectors/file/file.connector.ts` | Fast file sync filtered files by their filesystem timestamps. FIT files copied from a device/export can retain an old modification time, so newly added activities were silently missed unless the user rescanned/recalculated everything. | Check all supported activity files during fast sync and use the existing activity overlap deduplication to skip imports already in the database. |
 
 ## P2 Security and privacy
 
