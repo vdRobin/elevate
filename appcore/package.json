@@ -60,7 +60,7 @@
     "pako": "^2.0.4",
     "plotly.js-basic-dist-min": "^2.31.0",
     "rxjs": "^7.5.5",
-    "semver": "^7.6.0",
+    "semver": "^7.8.6",
     "tslib": "^2.6.2",
     "unique-names-generator": "^4.7.1",
     "zone.js": "~0.11.5"
